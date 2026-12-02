@@ -1,0 +1,31 @@
+name: PR CI Checks
+
+# Stub of aol "PR CI Checks": same triggers and full-ci-enabled gate, no real checks.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}${{
+      (github.event_name == 'pull_request'
+        && github.event.action == 'labeled'
+        && github.event.label.name != 'full-ci-enabled')
+      && '-ignored-label' || ''
+    }}
+  cancel-in-progress: true
+
+jobs:
+  ci-required:
+    name: ci-required
+    if: >-
+      github.event_name != 'pull_request' ||
+      (
+        github.event.pull_request.draft == false &&
+        contains(github.event.pull_request.labels.*.name, 'full-ci-enabled') &&
+        (github.event.action != 'labeled' || github.event.label.name == 'full-ci-enabled')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 5 && echo ok
